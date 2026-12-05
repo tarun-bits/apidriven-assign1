@@ -1,0 +1,483 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Heart Disease Data Science API",
+    "description": "Group 103 cloud-oriented heart disease DS/ML application. Exposes preprocessing, EDA, prediction, and Prefect application details.",
+    "contact": {
+      "name": "2025aa05171",
+      "email": "2025aa05171@wilp.bits-pilani.ac.in"
+    },
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:8081",
+      "description": "Local API"
+    }
+  ],
+  "paths": {
+    "/": {
+      "get": {
+        "tags": [
+          "Welcome"
+        ],
+        "summary": "Home",
+        "operationId": "home__get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "tags": [
+          "Welcome"
+        ],
+        "summary": "Health",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/dataset/summary": {
+      "get": {
+        "tags": [
+          "Data"
+        ],
+        "summary": "Dataset Summary",
+        "operationId": "dataset_summary_dataset_summary_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/pipeline/preprocess": {
+      "post": {
+        "tags": [
+          "Pipeline"
+        ],
+        "summary": "Preprocess",
+        "operationId": "preprocess_pipeline_preprocess_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/pipeline/eda": {
+      "post": {
+        "tags": [
+          "Pipeline"
+        ],
+        "summary": "Eda",
+        "operationId": "eda_pipeline_eda_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/pipeline/run": {
+      "post": {
+        "tags": [
+          "Pipeline"
+        ],
+        "summary": "Run Pipeline",
+        "operationId": "run_pipeline_pipeline_run_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/pipeline/report": {
+      "get": {
+        "tags": [
+          "Pipeline"
+        ],
+        "summary": "Latest Report",
+        "operationId": "latest_report_pipeline_report_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/figures/{name}": {
+      "get": {
+        "tags": [
+          "Pipeline"
+        ],
+        "summary": "Get Figure",
+        "operationId": "get_figure_figures__name__get",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/predict": {
+      "post": {
+        "tags": [
+          "Model"
+        ],
+        "summary": "Predict",
+        "operationId": "predict_predict_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatientInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PredictResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/prefect/details": {
+      "get": {
+        "tags": [
+          "Prefect"
+        ],
+        "summary": "Prefect Details",
+        "operationId": "prefect_details_prefect_details_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "HealthResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "group_id": {
+            "type": "string",
+            "title": "Group Id"
+          },
+          "roll_number": {
+            "type": "string",
+            "title": "Roll Number"
+          },
+          "business_problem": {
+            "type": "string",
+            "title": "Business Problem"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "group_id",
+          "roll_number",
+          "business_problem"
+        ],
+        "title": "HealthResponse"
+      },
+      "PatientInput": {
+        "properties": {
+          "age": {
+            "type": "integer",
+            "maximum": 120.0,
+            "minimum": 1.0,
+            "title": "Age"
+          },
+          "sex": {
+            "type": "integer",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Sex",
+            "description": "0=female, 1=male"
+          },
+          "cp": {
+            "type": "integer",
+            "maximum": 3.0,
+            "minimum": 0.0,
+            "title": "Cp",
+            "description": "Chest pain type"
+          },
+          "trestbps": {
+            "type": "integer",
+            "maximum": 250.0,
+            "minimum": 50.0,
+            "title": "Trestbps",
+            "description": "Resting blood pressure"
+          },
+          "chol": {
+            "type": "integer",
+            "maximum": 600.0,
+            "minimum": 50.0,
+            "title": "Chol",
+            "description": "Serum cholesterol"
+          },
+          "fbs": {
+            "type": "integer",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Fbs",
+            "description": "Fasting blood sugar > 120 mg/dl"
+          },
+          "restecg": {
+            "type": "integer",
+            "maximum": 2.0,
+            "minimum": 0.0,
+            "title": "Restecg",
+            "description": "Resting ECG result"
+          },
+          "thalach": {
+            "type": "integer",
+            "maximum": 250.0,
+            "minimum": 50.0,
+            "title": "Thalach",
+            "description": "Max heart rate achieved"
+          },
+          "exang": {
+            "type": "integer",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Exang",
+            "description": "Exercise induced angina"
+          },
+          "oldpeak": {
+            "type": "number",
+            "maximum": 10.0,
+            "minimum": 0.0,
+            "title": "Oldpeak",
+            "description": "ST depression"
+          },
+          "slope": {
+            "type": "integer",
+            "maximum": 2.0,
+            "minimum": 0.0,
+            "title": "Slope",
+            "description": "Slope of peak exercise ST"
+          },
+          "ca": {
+            "type": "integer",
+            "maximum": 4.0,
+            "minimum": 0.0,
+            "title": "Ca",
+            "description": "Number of major vessels"
+          },
+          "thal": {
+            "type": "integer",
+            "maximum": 3.0,
+            "minimum": 0.0,
+            "title": "Thal",
+            "description": "Thalassemia code"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "age",
+          "sex",
+          "cp",
+          "trestbps",
+          "chol",
+          "fbs",
+          "restecg",
+          "thalach",
+          "exang",
+          "oldpeak",
+          "slope",
+          "ca",
+          "thal"
+        ],
+        "title": "PatientInput"
+      },
+      "PredictResponse": {
+        "properties": {
+          "prediction": {
+            "type": "integer",
+            "title": "Prediction"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "probabilities": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Probabilities"
+          },
+          "educational_use_only": {
+            "type": "boolean",
+            "title": "Educational Use Only"
+          }
+        },
+        "type": "object",
+        "required": [
+          "prediction",
+          "label",
+          "probabilities",
+          "educational_use_only"
+        ],
+        "title": "PredictResponse"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  }
+}

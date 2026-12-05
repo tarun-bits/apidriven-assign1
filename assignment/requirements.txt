@@ -1,0 +1,22 @@
+# .venv already exists in this folder. Activate it and install:
+#   .\.venv\Scripts\Activate.ps1
+#   python -m pip install -r requirements.txt
+#
+# Create the environment only when .venv is missing:
+#   python -m venv .venv
+#
+# FastAPI is pinned for Prefect 3.9+ compatibility (Prefect caps fastapi <0.151).
+
+fastapi==0.150.0
+uvicorn==0.34.0
+pydantic==2.11.7
+pandas==3.1.2
+numpy==2.5.5
+scikit-learn==1.9.1
+matplotlib==3.11.2
+seaborn==0.13.2
+prefect==3.9.5
+httpx==0.29.0
+python-dotenv==1.2.4
+email-validator==2.4.0
+pytest==9.2.0

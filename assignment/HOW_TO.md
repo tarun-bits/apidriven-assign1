@@ -1,0 +1,576 @@
+# How to run Group 103
+
+Run every command from the `assignment` folder. The API listens on **http://127.0.0.1:8081** (`API_HOST` and `API_PORT` in `src/config.py`).
+
+## 1. Install
+
+Use Python 3.10 or newer.
+
+```powershell
+cd assignment
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+```
+
+If activation is blocked, call the venv Python directly:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+`requirements.txt` includes the app, Prefect, and pytest.
+
+## 2. Prefect Cloud credentials
+
+Local pipeline runs and most API routes do not need Prefect. These two do:
+
+- `GET /prefect/details`
+- `python flows\heart_pipeline.py` (the every-2-minutes Cloud schedule)
+- `python scripts\fetch_prefect_details.py`
+
+Create `assignment/.env` (this file stays local; do not commit the key):
+
+```env
+PREFECT_API_KEY=pnu_xxxxxxxx
+PREFECT_API_URL=https://api.prefect.cloud/api/accounts/<ACCOUNT_ID>/workspaces/<WORKSPACE_ID>
+```
+
+Create the key in Prefect Cloud, then copy the account and workspace IDs from the dashboard URL:
+
+`https://app.prefect.cloud/account/<ACCOUNT_ID>/workspace/<WORKSPACE_ID>/dashboard`
+
+Check the login:
+
+```powershell
+prefect config view
+python scripts\fetch_prefect_details.py
+```
+
+`fetch_prefect_details.py` prints flows, deployments, recent flow runs, and work pools, and writes `outputs/reports/prefect_details.json`.
+
+## 3. Run the data pipeline once
+
+```powershell
+python scripts\run_pipeline_once.py
+```
+
+This ingests `data/heart.csv`, preprocesses it, runs EDA, and writes:
+
+- `outputs/reports/pipeline_report.json`
+- `outputs/figures/univariate_age_chol.png`
+- `outputs/figures/bivariate_age_thalach_target.png`
+- `outputs/figures/correlation_heatmap.png`
+
+## 4. Start the API
+
+```powershell
+python -m api.main
+```
+
+Leave that window open. Then open:
+
+| URL | What you get |
+|---|---|
+| http://127.0.0.1:8081/ | Welcome JSON |
+| http://127.0.0.1:8081/docs | Swagger UI (try every route here) |
+| http://127.0.0.1:8081/redoc | ReDoc |
+| http://127.0.0.1:8081/openapi.json | OpenAPI document |
+
+Export the same OpenAPI document to `openapi.json` without leaving the server up:
+
+```powershell
+python scripts\export_openapi.py
+```
+
+## 5. Schedule the pipeline every 2 minutes
+
+In a second terminal, from `assignment`, with `.env` set:
+
+```powershell
+python flows\heart_pipeline.py
+```
+
+Keep this process running. It registers deployment `heart-disease-pipeline-every-2-min` (`interval=120` seconds, tags `group-103`, `assignment-1`, `heart-disease`) and serves it. Runs, logs, and history show on the Prefect Cloud dashboard.
+
+`python scripts\run_pipeline_once.py` is a single local run. It does not start the 2-minute schedule.
+
+## 6. Tests
+
+```powershell
+python -m pytest tests -q
+```
+
+## API reference
+
+Base URL: `http://127.0.0.1:8081`
+
+Examples below use that host. In PowerShell, set it once:
+
+```powershell
+$base = "http://127.0.0.1:8081"
+```
+
+POST `/pipeline/preprocess`, `/pipeline/eda`, and `/pipeline/run` take no body. Paths in JSON responses are absolute paths on the machine that ran the request. The files themselves are under `outputs/figures/` and `outputs/reports/`.
+
+Large JSON bodies are trimmed in this file. Swagger and the saved reports have the full payload.
+
+### GET `/`
+
+Welcome message. No request body.
+
+```http
+GET / HTTP/1.1
+Host: 127.0.0.1:8081
+```
+
+```powershell
+Invoke-RestMethod "$base/"
+```
+
+`200 OK`
+
+```json
+{
+  "message": "Heart Disease Data Science API - Group 103",
+  "docs": "/docs",
+  "openapi": "/openapi.json",
+  "base_url": "http://127.0.0.1:8081"
+}
+```
+
+### GET `/health`
+
+App status and group metadata. No request body.
+
+```http
+GET /health HTTP/1.1
+Host: 127.0.0.1:8081
+```
+
+```powershell
+Invoke-RestMethod "$base/health"
+```
+
+`200 OK`
+
+```json
+{
+  "status": "ok",
+  "group_id": "103",
+  "roll_number": "2025aa05171",
+  "business_problem": "Predict presence of heart disease from clinical attributes to support early screening."
+}
+```
+
+### GET `/dataset/summary`
+
+Dataset shape and target counts. No request body.
+
+```http
+GET /dataset/summary HTTP/1.1
+Host: 127.0.0.1:8081
+```
+
+```powershell
+Invoke-RestMethod "$base/dataset/summary"
+```
+
+`200 OK`
+
+```json
+{
+  "rows": 303,
+  "columns": 14,
+  "column_names": [
+    "age", "sex", "cp", "trestbps", "chol", "fbs", "restecg",
+    "thalach", "exang", "oldpeak", "slope", "ca", "thal", "target"
+  ],
+  "missing_values": 0,
+  "target_counts": {
+    "1": 165,
+    "0": 138
+  }
+}
+```
+
+### POST `/pipeline/preprocess`
+
+Summary statistics, missing values, median imputation, dtypes, and min-max normalization. No request body.
+
+```http
+POST /pipeline/preprocess HTTP/1.1
+Host: 127.0.0.1:8081
+```
+
+```powershell
+Invoke-RestMethod -Method Post "$base/pipeline/preprocess"
+```
+
+`200 OK`. `describe` has the same keys for every column; only `age` is shown here. `normalized_sample` returns the first 5 rows.
+
+```json
+{
+  "summary_statistics": {
+    "rows": 303,
+    "columns": 14,
+    "column_names": ["age", "sex", "cp", "trestbps", "chol", "fbs", "restecg", "thalach", "exang", "oldpeak", "slope", "ca", "thal", "target"],
+    "describe": {
+      "age": {
+        "count": 303.0,
+        "mean": 54.3663,
+        "std": 9.0821,
+        "min": 29.0,
+        "25%": 47.5,
+        "50%": 55.0,
+        "75%": 61.0,
+        "max": 77.0
+      }
+    }
+  },
+  "missing_values": {
+    "total_missing": 0,
+    "per_column": { "age": 0, "sex": 0, "target": 0 }
+  },
+  "imputation": {
+    "age": { "count": 0, "strategy": "median", "value": null },
+    "trestbps": { "count": 0, "strategy": "median", "value": null },
+    "chol": { "count": 0, "strategy": "median", "value": null },
+    "thalach": { "count": 0, "strategy": "median", "value": null },
+    "oldpeak": { "count": 0, "strategy": "median", "value": null }
+  },
+  "data_types": {
+    "age": "int64",
+    "sex": "int64",
+    "cp": "int64",
+    "trestbps": "int64",
+    "chol": "int64",
+    "fbs": "int64",
+    "restecg": "int64",
+    "thalach": "int64",
+    "exang": "int64",
+    "oldpeak": "float64",
+    "slope": "int64",
+    "ca": "int64",
+    "thal": "int64",
+    "target": "int64"
+  },
+  "normalization": {
+    "method": "min_max",
+    "columns": ["age", "trestbps", "chol", "thalach", "oldpeak"],
+    "feature_range": [0.0, 1.0],
+    "data_min": [29.0, 94.0, 126.0, 71.0, 0.0],
+    "data_max": [77.0, 200.0, 564.0, 202.0, 6.2]
+  },
+  "normalized_sample": [
+    {
+      "age": 0.7083,
+      "trestbps": 0.4811,
+      "chol": 0.2443,
+      "thalach": 0.6031,
+      "oldpeak": 0.371
+    }
+  ]
+}
+```
+
+### POST `/pipeline/eda`
+
+Correlation, one-hot encoding, age binning, feature importance, and the three plots. No request body.
+
+```http
+POST /pipeline/eda HTTP/1.1
+Host: 127.0.0.1:8081
+```
+
+```powershell
+Invoke-RestMethod -Method Post "$base/pipeline/eda"
+```
+
+`200 OK`. The correlation object is a matrix of `age`, `trestbps`, `chol`, `thalach`, `oldpeak`, and `target`. One row is shown. `age_bin_sample` returns the first 8 rows.
+
+```json
+{
+  "correlation": {
+    "age": {
+      "age": 1.0,
+      "trestbps": 0.2794,
+      "chol": 0.2137,
+      "thalach": -0.3985,
+      "oldpeak": 0.21,
+      "target": -0.2254
+    }
+  },
+  "encoding": {
+    "method": "one_hot",
+    "input_columns": ["sex", "cp", "fbs", "restecg", "exang", "slope", "ca", "thal"],
+    "n_output_features": 25
+  },
+  "binning": {
+    "column": "age",
+    "n_bins": 4,
+    "edges": [28.952, 41.0, 53.0, 65.0, 77.0],
+    "counts": {
+      "(28.951, 41.0]": 29,
+      "(41.0, 53.0]": 99,
+      "(53.0, 65.0]": 142,
+      "(65.0, 77.0]": 33
+    }
+  },
+  "feature_importance": {
+    "ranked": [
+      { "feature": "cp", "importance": 0.150919 },
+      { "feature": "thalach", "importance": 0.123442 },
+      { "feature": "oldpeak", "importance": 0.113717 }
+    ]
+  },
+  "plots": {
+    "univariate": "<assignment>/outputs/figures/univariate_age_chol.png",
+    "bivariate": "<assignment>/outputs/figures/bivariate_age_thalach_target.png",
+    "correlation_heatmap": "<assignment>/outputs/figures/correlation_heatmap.png"
+  },
+  "age_bin_sample": [
+    { "age": "63", "age_bin": "(53.0, 65.0]" },
+    { "age": "37", "age_bin": "(28.951, 41.0]" }
+  ]
+}
+```
+
+`ranked` lists all 13 features, highest importance first. `encoding.output_columns` lists the 25 one-hot names (`sex_0`, `sex_1`, `cp_0` … `thal_3`).
+
+### POST `/pipeline/run`
+
+Runs preprocessing and EDA, writes `outputs/reports/pipeline_report.json`, and returns a short summary. No request body.
+
+```http
+POST /pipeline/run HTTP/1.1
+Host: 127.0.0.1:8081
+```
+
+```powershell
+Invoke-RestMethod -Method Post "$base/pipeline/run"
+```
+
+`200 OK`
+
+```json
+{
+  "status": "completed",
+  "report_path": "<assignment>/outputs/reports/pipeline_report.json",
+  "started_at_utc": "2026-12-05T12:01:09.769864+00:00",
+  "finished_at_utc": "2026-12-05T12:01:10.689928+00:00",
+  "plots": {
+    "univariate": "<assignment>/outputs/figures/univariate_age_chol.png",
+    "bivariate": "<assignment>/outputs/figures/bivariate_age_thalach_target.png",
+    "correlation_heatmap": "<assignment>/outputs/figures/correlation_heatmap.png"
+  }
+}
+```
+
+### GET `/pipeline/report`
+
+Returns the last report written by `POST /pipeline/run` or `python scripts\run_pipeline_once.py`. No request body.
+
+```http
+GET /pipeline/report HTTP/1.1
+Host: 127.0.0.1:8081
+```
+
+```powershell
+Invoke-RestMethod "$base/pipeline/report"
+```
+
+`200 OK`. The body is `outputs/reports/pipeline_report.json`. Top-level fields:
+
+```json
+{
+  "business_problem": "Predict presence of heart disease (target=1) from clinical attributes to support early screening decisions.",
+  "dataset_source": "Public heart disease dataset (UCI Cleveland style CSV mirrored on GitHub)",
+  "dataset_path": "<assignment>/data/heart.csv",
+  "started_at_utc": "2026-12-05T14:47:07.699551+00:00",
+  "finished_at_utc": "2026-12-05T14:47:07.699551+00:00",
+  "preprocessing": {},
+  "eda": {}
+}
+```
+
+`preprocessing` matches `POST /pipeline/preprocess`. `eda` matches `POST /pipeline/eda`.
+
+`404 Not Found` when no report exists yet:
+
+```json
+{
+  "detail": "No pipeline report found. Run POST /pipeline/run first."
+}
+```
+
+### GET `/figures/{name}`
+
+Returns one generated PNG (`Content-Type: image/png`). No request body.
+
+Allowed names:
+
+| Name | URL |
+|---|---|
+| `univariate_age_chol.png` | http://127.0.0.1:8081/figures/univariate_age_chol.png |
+| `bivariate_age_thalach_target.png` | http://127.0.0.1:8081/figures/bivariate_age_thalach_target.png |
+| `correlation_heatmap.png` | http://127.0.0.1:8081/figures/correlation_heatmap.png |
+
+```http
+GET /figures/univariate_age_chol.png HTTP/1.1
+Host: 127.0.0.1:8081
+```
+
+```powershell
+Invoke-WebRequest "$base/figures/univariate_age_chol.png" -OutFile univariate_age_chol.png
+```
+
+`200 OK` with the PNG bytes.
+
+`404 Not Found` for an unknown name:
+
+```json
+{ "detail": "Figure not found" }
+```
+
+`404 Not Found` for an allowed name that has not been generated yet:
+
+```json
+{ "detail": "Figure not generated yet. Run POST /pipeline/eda or /pipeline/run" }
+```
+
+### POST `/predict`
+
+Heart-disease prediction from one patient record. `Content-Type: application/json`. Extra fields are rejected.
+
+Field limits: `age` 1–120, `sex` 0–1, `cp` 0–3, `trestbps` 50–250, `chol` 50–600, `fbs` 0–1, `restecg` 0–2, `thalach` 50–250, `exang` 0–1, `oldpeak` 0–10, `slope` 0–2, `ca` 0–4, `thal` 0–3.
+
+```http
+POST /predict HTTP/1.1
+Host: 127.0.0.1:8081
+Content-Type: application/json
+
+{
+  "age": 63,
+  "sex": 1,
+  "cp": 3,
+  "trestbps": 145,
+  "chol": 233,
+  "fbs": 1,
+  "restecg": 0,
+  "thalach": 150,
+  "exang": 0,
+  "oldpeak": 2.3,
+  "slope": 0,
+  "ca": 0,
+  "thal": 1
+}
+```
+
+```powershell
+$body = @{
+  age = 63; sex = 1; cp = 3; trestbps = 145; chol = 233; fbs = 1
+  restecg = 0; thalach = 150; exang = 0; oldpeak = 2.3; slope = 0
+  ca = 0; thal = 1
+} | ConvertTo-Json
+Invoke-RestMethod -Method Post -Uri "$base/predict" -ContentType "application/json" -Body $body
+```
+
+`200 OK`
+
+```json
+{
+  "prediction": 1,
+  "label": "heart_disease",
+  "probabilities": {
+    "no_heart_disease": 0.1671,
+    "heart_disease": 0.8329
+  },
+  "educational_use_only": true
+}
+```
+
+`prediction` is `0` or `1`. `label` is `no_heart_disease` or `heart_disease`. This model is for the assignment only.
+
+`422 Unprocessable Entity` when a field is missing or outside its range (example: `"age": 0`). The body is a `detail` list naming the field.
+
+### GET `/prefect/details`
+
+Flows, deployments, recent flow runs, and work pools from the Prefect Cloud REST API. No request body. Requires `.env`.
+
+```http
+GET /prefect/details HTTP/1.1
+Host: 127.0.0.1:8081
+```
+
+```powershell
+Invoke-RestMethod "$base/prefect/details"
+```
+
+`200 OK`. Counts and the first items of each list. The route also writes `outputs/reports/prefect_details.json`. A live workspace returns its own ids and names.
+
+```json
+{
+  "flow_count": 1,
+  "deployment_count": 1,
+  "recent_flow_run_count": 20,
+  "work_pool_count": 0,
+  "flows": [
+    {
+      "id": "054be803-cba5-47e3-840c-428bbd2b5983",
+      "name": "heart-disease-data-pipeline",
+      "created": "2026-12-05T12:10:12.025202Z"
+    }
+  ],
+  "deployments": [
+    {
+      "id": "269736a6-f9bd-4036-907d-2dae221ab3cd",
+      "name": "heart-disease-pipeline-every-2-min",
+      "flow_id": "054be803-cba5-47e3-840c-428bbd2b5983",
+      "paused": false,
+      "schedule": {
+        "interval": 120.0,
+        "anchor_date": "2026-12-05T12:10:42.666294Z",
+        "timezone": "UTC"
+      }
+    }
+  ],
+  "recent_flow_runs": [
+    {
+      "id": "06b141f3-218d-7e38-8000-9e1a574a1a92",
+      "name": "capable-horse",
+      "state_type": "SCHEDULED",
+      "start_time": null
+    }
+  ],
+  "work_pools": []
+}
+```
+
+Each list in the live response contains up to 5 items. `recent_flow_run_count` is the number returned by the Prefect filter (up to 20), not the length of the trimmed `recent_flow_runs` array.
+
+`503 Service Unavailable` when Prefect Cloud cannot be reached or `.env` is missing `PREFECT_API_URL` / `PREFECT_API_KEY`:
+
+```json
+{
+  "detail": "Prefect Cloud unavailable: Set PREFECT_API_URL and PREFECT_API_KEY in assignment/.env (see .env.example). Or run: prefect cloud login"
+}
+```
+
+### GET `/docs`, GET `/redoc`, GET `/openapi.json`
+
+```http
+GET /docs HTTP/1.1
+Host: 127.0.0.1:8081
+```
+
+| Method and path | Status | Body |
+|---|---|---|
+| `GET /docs` | `200 OK` | Swagger HTML |
+| `GET /redoc` | `200 OK` | ReDoc HTML |
+| `GET /openapi.json` | `200 OK` | OpenAPI 3.1 JSON for every route above. A copy is `openapi.json` in this folder. |
+
+```powershell
+Invoke-RestMethod "$base/openapi.json"
+```

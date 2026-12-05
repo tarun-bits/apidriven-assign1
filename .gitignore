@@ -1,0 +1,16 @@
+.idea/**
+
+assignment/.venv/
+assignment/.venv
+assignment/**/__pycache__/
+assignment/**/*.py[cod]
+assignment/**/.pytest_cache/
+assignment/**/.env
+assignment/**/*.log
+assignment/**/.prefect/
+assignment/**/.mypy_cache/
+assignment/**/.ruff_cache/
+assignment/outputs/reports/*.json
+!assignment/outputs/reports/.gitkeep
+assignment/outputs/figures/*.png
+!assignment/outputs/figures/.gitkeep
