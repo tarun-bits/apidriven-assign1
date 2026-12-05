@@ -22,26 +22,74 @@ If activation is blocked, call the venv Python directly:
 
 `requirements.txt` includes the app, Prefect, and pytest.
 
-## 2. Prefect Cloud credentials
+## 2. Local setup each person does (`.env.example`)
 
-Local pipeline runs and most API routes do not need Prefect. These two do:
+The repo includes `assignment/.env.example`. It is a template only. It has no real key. Each group member creates their own `assignment/.env` on their machine. Git ignores `.env` (see the root `.gitignore`), so the key is never committed and is not shared through the repo.
+
+Do this on every laptop after the install in section 1. One person's `.env` does not travel with a clone or a pull.
+
+### What you can run without `.env`
+
+These work with only the venv and `requirements.txt`:
+
+- `python scripts\run_pipeline_once.py`
+- `python -m api.main` and every route except `GET /prefect/details`
+- `python scripts\export_openapi.py`
+- `python -m pytest tests -q`
+
+### What needs `.env`
+
+These read `PREFECT_API_URL` and `PREFECT_API_KEY` from `assignment/.env`:
 
 - `GET /prefect/details`
-- `python flows\heart_pipeline.py` (the every-2-minutes Cloud schedule)
+- `python flows\heart_pipeline.py` (registers and serves the every-2-minutes Cloud schedule)
 - `python scripts\fetch_prefect_details.py`
 
-Create `assignment/.env` (this file stays local; do not commit the key):
+`api/main.py`, `flows/heart_pipeline.py`, `scripts/fetch_prefect_details.py`, and `src/prefect_client.py` call `load_dotenv` on `assignment/.env`. Put the file in the `assignment` folder, next to `.env.example`, not in the repo root.
 
-```env
-PREFECT_API_KEY=pnu_xxxxxxxx
-PREFECT_API_URL=https://api.prefect.cloud/api/accounts/<ACCOUNT_ID>/workspaces/<WORKSPACE_ID>
+### Copy the template
+
+From `assignment`:
+
+```powershell
+Copy-Item .env.example .env
 ```
 
-Create the key in Prefect Cloud, then copy the account and workspace IDs from the dashboard URL:
+Open `.env` in an editor. It starts as a copy of `.env.example`:
+
+```env
+# Copy this file to .env and fill values from Prefect Cloud.
+# Never commit .env
+
+# From https://app.prefect.cloud -> API Keys
+PREFECT_API_KEY=XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+
+# From browser URL while on your workspace dashboard:
+# https://app.prefect.cloud/account/<ACCOUNT_ID>/workspace/<WORKSPACE_ID>/dashboard
+PREFECT_API_URL=https://api.prefect.cloud/api/accounts/<acountid>/workspaces/<workspaceid>
+```
+
+Replace the placeholders. Leave the variable names as they are. Do not add quotes around the values.
+
+| Variable | Where it comes from | What to put |
+|---|---|---|
+| `PREFECT_API_KEY` | [Prefect Cloud](https://app.prefect.cloud) → your avatar → **API Keys** → **Create API key**. The key is shown once and starts with `pnu_`. | That key, on one line. Each person creates their own key. Do not paste someone else's key into chat, email, or git. |
+| `PREFECT_API_URL` | Browser address bar on the **shared Group 103 workspace** dashboard. | `https://api.prefect.cloud/api/accounts/<ACCOUNT_ID>/workspaces/<WORKSPACE_ID>` using the two IDs from that URL. This is not the `app.prefect.cloud` page address. |
+
+Workspace dashboard URL (IDs only, do not paste this into `.env`):
 
 `https://app.prefect.cloud/account/<ACCOUNT_ID>/workspace/<WORKSPACE_ID>/dashboard`
 
-Check the login:
+Use the same workspace for the whole group so deployments and run history show on one dashboard. The API key stays personal.
+
+Example after you fill it in (fake values):
+
+```env
+PREFECT_API_KEY=pnu_xxxxxxxx
+PREFECT_API_URL=https://api.prefect.cloud/api/accounts/aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee/workspaces/11111111-2222-3333-4444-555555555555
+```
+
+### Check that this machine can reach Prefect
 
 ```powershell
 prefect config view
@@ -49,6 +97,17 @@ python scripts\fetch_prefect_details.py
 ```
 
 `fetch_prefect_details.py` prints flows, deployments, recent flow runs, and work pools, and writes `outputs/reports/prefect_details.json`.
+
+If those variables are missing or still the placeholders, `GET /prefect/details` returns `503` and the script fails with: set `PREFECT_API_URL` and `PREFECT_API_KEY` in `assignment/.env` (see `.env.example`).
+
+### Checklist for each member
+
+1. Python 3.10+ venv and `pip install -r requirements.txt` (section 1).
+2. `Copy-Item .env.example .env` inside `assignment`.
+3. Own Prefect Cloud API key in `PREFECT_API_KEY`.
+4. Shared workspace account and workspace IDs in `PREFECT_API_URL`.
+5. `python scripts\fetch_prefect_details.py` succeeds.
+6. Confirm `git status` does not list `.env` before any commit.
 
 ## 3. Run the data pipeline once
 
