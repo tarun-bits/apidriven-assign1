@@ -139,8 +139,7 @@ def home():
         "Activity 1.1, business understanding.\n\n"
         "- Question: is heart disease present, given age, chest pain, blood pressure, cholesterol, and related fields?\n"
         "- Decision the scores support: who to look at more closely in a screening setting.\n"
-        "- Label: target 1 means heart disease, target 0 means no heart disease.\n"
-        "- Every prediction response sets educational_use_only to true.\n\n"
+        "- Label: target 1 means heart disease, target 0 means no heart disease.\n\n"
         "The body returns status, group id 103, and this business problem."
     ),
 )
@@ -359,7 +358,7 @@ def get_figures(
         "Continuous columns are standard-scaled. Categorical columns are one-hot encoded, "
         "so chest-pain type is not treated as a number. "
         "A body that breaks the field limits returns 422. age must be from 1 to 120, so age 0 is rejected. "
-        "educational_use_only is always true. The sample body in the schema is a valid 200."
+        "The sample body in the schema is a valid 200."
     ),
 )
 def predict(payload: PatientInput):

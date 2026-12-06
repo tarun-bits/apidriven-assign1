@@ -51,7 +51,6 @@ Where the brief and `inst.txt` differ on who uploads, follow `inst.txt`: every m
 - Question: is heart disease present, given age, chest pain, blood pressure, cholesterol, and related fields?
 - Decision the scores support: who to look at more closely in a screening setting.
 - Label: target 1 means heart disease, target 0 means no heart disease.
-- Every prediction response sets `educational_use_only` to true.
 
 ## Dataset (1.2)
 

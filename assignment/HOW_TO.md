@@ -227,7 +227,6 @@ Activity 1.1, business understanding. No request body.
 - Question: is heart disease present, given age, chest pain, blood pressure, cholesterol, and related fields?
 - Decision the scores support: who to look at more closely in a screening setting.
 - Label: target 1 means heart disease, target 0 means no heart disease.
-- Every prediction response sets `educational_use_only` to true.
 
 ```http
 GET /health HTTP/1.1
@@ -244,7 +243,7 @@ Invoke-RestMethod "$base/health"
 {
   "status": "ok",
   "group_id": "103",
-  "business_problem": "Question: is heart disease present, given age, chest pain, blood pressure, cholesterol, and related fields? Decision the scores support: who to look at more closely in a screening setting. Label: target 1 means heart disease, target 0 means no heart disease. Every prediction response sets educational_use_only to true."
+  "business_problem": "Question: is heart disease present, given age, chest pain, blood pressure, cholesterol, and related fields? Decision the scores support: who to look at more closely in a screening setting. Label: target 1 means heart disease, target 0 means no heart disease."
 }
 ```
 
@@ -521,7 +520,7 @@ Invoke-RestMethod "$base/pipeline/report"
 
 ```json
 {
-  "business_problem": "Question: is heart disease present, given age, chest pain, blood pressure, cholesterol, and related fields? Decision the scores support: who to look at more closely in a screening setting. Label: target 1 means heart disease, target 0 means no heart disease. Every prediction response sets educational_use_only to true.",
+  "business_problem": "Question: is heart disease present, given age, chest pain, blood pressure, cholesterol, and related fields? Decision the scores support: who to look at more closely in a screening setting. Label: target 1 means heart disease, target 0 means no heart disease.",
   "dataset_source": "Public heart disease dataset (UCI Cleveland style CSV mirrored on GitHub)",
   "dataset_path": "<assignment>/data/heart.csv",
   "started_at_utc": "2026-12-05T14:47:07.699551+00:00",
