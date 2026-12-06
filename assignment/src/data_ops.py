@@ -14,6 +14,7 @@ from sklearn.ensemble import RandomForestClassifier
 from sklearn.preprocessing import MinMaxScaler, OneHotEncoder
 
 from src.config import (
+    BUSINESS_PROBLEM,
     CATEGORICAL_COLS,
     DATA_FILE,
     FEATURE_COLS,
@@ -235,10 +236,7 @@ def run_full_pipeline() -> dict:
     preprocess = run_preprocessing(df)
     eda = run_eda(df)
     report = {
-        "business_problem": (
-            "Predict presence of heart disease (target=1) from clinical attributes "
-            "to support early screening decisions."
-        ),
+        "business_problem": BUSINESS_PROBLEM,
         "dataset_source": "Public heart disease dataset (UCI Cleveland style CSV mirrored on GitHub)",
         "dataset_path": str(DATA_FILE),
         "started_at_utc": started,

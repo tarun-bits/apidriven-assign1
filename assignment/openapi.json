@@ -2,11 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Heart Disease Data Science API",
-    "description": "Group 103 cloud-oriented heart disease DS/ML application. Exposes preprocessing, EDA, prediction, and Prefect application details.",
-    "contact": {
-      "name": "2025aa05171",
-      "email": "2025aa05171@wilp.bits-pilani.ac.in"
-    },
+    "description": "**Group 103 cloud-oriented heart disease DS/ML application.** Operations are listed in demo order, from the business problem through preprocessing, EDA, the Prefect Cloud details, and a prediction.\n\n**Group 103**\n\nEach member contributed 100% to the assignment.\n\n| Member | Roll Number | Email | Contribution |\n|---|---|---|---|\n| KIRAN KUMAR DEVARA | 2025ab05105 | 2025ab05105@wilp.bits-pilani.ac.in | 100% |\n| SANGEETH KUMAR R | 2025aa05457 | 2025aa05457@wilp.bits-pilani.ac.in | 100% |\n| KADARMOHIDEEN N | 2025aa05257 | 2025aa05257@wilp.bits-pilani.ac.in | 100% |\n| TARUN SINGHAL | 2025aa05171 | 2025aa05171@wilp.bits-pilani.ac.in | 100% |",
     "version": "1.0.0"
   },
   "servers": [
@@ -19,9 +15,10 @@
     "/": {
       "get": {
         "tags": [
-          "Welcome"
+          "1. Introduction"
         ],
-        "summary": "Home",
+        "summary": "Group 103 welcome",
+        "description": "Start of the demo. Names the application and points at /docs and /openapi.json. No request body.",
         "operationId": "home__get",
         "responses": {
           "200": {
@@ -38,9 +35,10 @@
     "/health": {
       "get": {
         "tags": [
-          "Welcome"
+          "1. Introduction"
         ],
-        "summary": "Health",
+        "summary": "Business problem and group id",
+        "description": "Activity 1.1, business understanding.\n\n- Question: is heart disease present, given age, chest pain, blood pressure, cholesterol, and related fields?\n- Decision the scores support: who to look at more closely in a screening setting.\n- Label: target 1 means heart disease, target 0 means no heart disease.\n- Every prediction response sets educational_use_only to true.\n\nThe body returns status, group id 103, and this business problem.",
         "operationId": "health_health_get",
         "responses": {
           "200": {
@@ -59,9 +57,10 @@
     "/dataset/summary": {
       "get": {
         "tags": [
-          "Data"
+          "2. Data ingestion"
         ],
-        "summary": "Dataset Summary",
+        "summary": "Dataset shape, columns, and target counts",
+        "description": "Activity 1.2. The file is data/heart.csv, a public UCI Cleveland-style table, 303 rows by 14 columns. It is stored locally and read on every run, so the two-minute schedule does not depend on a download. load_dataset strips whitespace and a leading BOM from column names. On this file the target counts are 165 with disease and 138 without, and missing values are 0.",
         "operationId": "dataset_summary_dataset_summary_get",
         "responses": {
           "200": {
@@ -78,9 +77,10 @@
     "/pipeline/preprocess": {
       "post": {
         "tags": [
-          "Pipeline"
+          "3. Preprocessing"
         ],
-        "summary": "Preprocess",
+        "summary": "Stats, missing values, median imputation, types, min-max",
+        "description": "Activity 1.3, on the raw table, in this order. Summary statistics come from pandas describe, before any scaling. Missing counts are next. Median imputation then runs only on the five continuous columns (age, trestbps, chol, thalach, oldpeak). Median is used because cholesterol has a long upper tail and a mean would follow those outliers. This file has no missing cells, so each count is 0, and the step is still recorded. Data types are reported after that step. Min-max scaling to the range 0\u20131 is applied only to those continuous columns. Categorical codes are not scaled, because they are labels, not magnitudes. No request body.",
         "operationId": "preprocess_pipeline_preprocess_post",
         "responses": {
           "200": {
@@ -97,48 +97,11 @@
     "/pipeline/eda": {
       "post": {
         "tags": [
-          "Pipeline"
+          "4. Exploratory analysis"
         ],
-        "summary": "Eda",
+        "summary": "Correlation, one-hot encoding, age bins, feature importance",
+        "description": "Activity 1.4. Pearson correlation uses only the continuous columns plus target. Correlation on integer category codes would treat those codes as a scale. The eight categorical columns are one-hot encoded, with unknown categories ignored, into 25 columns. Age is cut into four equal-width bins. Feature importance is a random forest of 200 trees, max depth 8, random_state 42, fit on the original 13 columns so each input has one score. The serving model is a separate pipeline: it one-hots the categoricals and standard-scales the numerics. No request body. The next operation renders the three charts.",
         "operationId": "eda_pipeline_eda_post",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          }
-        }
-      }
-    },
-    "/pipeline/run": {
-      "post": {
-        "tags": [
-          "Pipeline"
-        ],
-        "summary": "Run Pipeline",
-        "operationId": "run_pipeline_pipeline_run_post",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          }
-        }
-      }
-    },
-    "/pipeline/report": {
-      "get": {
-        "tags": [
-          "Pipeline"
-        ],
-        "summary": "Latest Report",
-        "operationId": "latest_report_pipeline_report_get",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -154,9 +117,10 @@
     "/figures": {
       "get": {
         "tags": [
-          "Pipeline"
+          "4. Exploratory analysis"
         ],
-        "summary": "Get Figures",
+        "summary": "Univariate, bivariate, and correlation charts",
+        "description": "The three EDA charts. Univariate is the age histogram and the cholesterol box plot. Bivariate is age against maximum heart rate, colored by target. The heatmap is the correlation matrix. Omit name to stack all three in one PNG. Set name to univariate_age_chol.png, bivariate_age_thalach_target.png, or correlation_heatmap.png for a single chart. Returns 404 for an unknown name, or when the figures have not been generated yet.",
         "operationId": "get_figures_figures_get",
         "parameters": [
           {
@@ -203,12 +167,73 @@
         }
       }
     },
+    "/pipeline/run": {
+      "post": {
+        "tags": [
+          "5. Pipeline report"
+        ],
+        "summary": "Run preprocessing and EDA, write the report",
+        "description": "One local pass of the same steps the Prefect flow runs: ingest, preprocess, EDA, then write outputs/reports/pipeline_report.json and the three figures. This call does not start the every-2-minutes cloud schedule. That schedule is the deployment heart-disease-pipeline-every-2-min, interval 120 seconds, served by python flows/heart_pipeline.py. No request body.",
+        "operationId": "run_pipeline_pipeline_run_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/pipeline/report": {
+      "get": {
+        "tags": [
+          "5. Pipeline report"
+        ],
+        "summary": "Latest saved pipeline report",
+        "description": "The report written by POST /pipeline/run or python scripts/run_pipeline_once.py. preprocessing matches the preprocessing operation. eda matches the EDA operation. business_problem is stored on the artifact. Returns 404 when no report has been written yet.",
+        "operationId": "latest_report_pipeline_report_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/prefect/details": {
+      "get": {
+        "tags": [
+          "6. Prefect Cloud details"
+        ],
+        "summary": "Flows, deployments, runs, and work pools",
+        "description": "Activities 1.5, 3.1, and 3.2. This route calls four Prefect Cloud built-in endpoints: POST /flows/filter, /deployments/filter, /flow_runs/filter, and /work_pools/filter. The four groups in the response are the application details. The deployment is heart-disease-pipeline-every-2-min, interval 120 seconds, not paused. Work pools are empty because a local process serves the runs, rather than a push work pool. An empty work-pool list is still the fourth detail. Returns 503 when .env has no Prefect credentials. The API key is not part of this response. After this call, open the Prefect Cloud dashboard and show the same deployment, a Completed run, and that run's logs.",
+        "operationId": "prefect_details_prefect_details_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
     "/predict": {
       "post": {
         "tags": [
-          "Model"
+          "7. Prediction"
         ],
-        "summary": "Predict",
+        "summary": "Score one patient",
+        "description": "Random forest, 200 trees, max depth 8, random_state 42, inside a ColumnTransformer. Continuous columns are standard-scaled. Categorical columns are one-hot encoded, so chest-pain type is not treated as a number. A body that breaks the field limits returns 422. age must be from 1 to 120, so age 0 is rejected. educational_use_only is always true. The sample body in the schema is a valid 200.",
         "operationId": "predict_predict_post",
         "requestBody": {
           "content": {
@@ -238,25 +263,6 @@
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
                 }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/prefect/details": {
-      "get": {
-        "tags": [
-          "Prefect"
-        ],
-        "summary": "Prefect Details",
-        "operationId": "prefect_details_prefect_details_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
               }
             }
           }
@@ -486,5 +492,35 @@
         "title": "ValidationError"
       }
     }
-  }
+  },
+  "tags": [
+    {
+      "name": "1. Introduction",
+      "description": "Open the demo. Group 103, then the business problem (activity 1.1)."
+    },
+    {
+      "name": "2. Data ingestion",
+      "description": "Activity 1.2. Show the public dataset the pipeline ingests."
+    },
+    {
+      "name": "3. Preprocessing",
+      "description": "Activity 1.3. Summary statistics, missing values, imputation, data types, normalization."
+    },
+    {
+      "name": "4. Exploratory analysis",
+      "description": "Activity 1.4. Correlation, encoding, binning, feature importance, then the charts."
+    },
+    {
+      "name": "5. Pipeline report",
+      "description": "Run the same steps as one pipeline pass and read the saved report."
+    },
+    {
+      "name": "6. Prefect Cloud details",
+      "description": "Activities 1.5, 3.1, and 3.2. Four application details from Prefect's built-in API."
+    },
+    {
+      "name": "7. Prediction",
+      "description": "Score one patient. Show HTTP 200, and HTTP 422 for a value the schema rejects."
+    }
+  ]
 }

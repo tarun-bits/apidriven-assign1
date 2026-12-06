@@ -28,6 +28,12 @@ CATEGORICAL_COLS = [
 FEATURE_COLS = NUMERIC_COLS + CATEGORICAL_COLS
 
 GROUP_ID = "103"
+BUSINESS_PROBLEM = (
+    "Question: is heart disease present, given age, chest pain, blood pressure, cholesterol, and related fields? "
+    "Decision the scores support: who to look at more closely in a screening setting. "
+    "Label: target 1 means heart disease, target 0 means no heart disease. "
+    "Every prediction response sets educational_use_only to true."
+)
 ROLL_NUMBER = "2025aa05171"
 EMAIL = "2025aa05171@wilp.bits-pilani.ac.in"
 

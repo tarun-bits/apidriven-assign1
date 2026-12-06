@@ -48,7 +48,10 @@ Where the brief and `inst.txt` differ on who uploads, follow `inst.txt`: every m
 
 ## Business problem (1.1)
 
-Predict presence of heart disease (`target=1`) from clinical attributes (age, cholesterol, blood pressure, ECG-related fields, etc.) to support early screening decisions.
+- Question: is heart disease present, given age, chest pain, blood pressure, cholesterol, and related fields?
+- Decision the scores support: who to look at more closely in a screening setting.
+- Label: target 1 means heart disease, target 0 means no heart disease.
+- Every prediction response sets `educational_use_only` to true.
 
 ## Dataset (1.2)
 
@@ -181,18 +184,20 @@ python scripts\export_openapi.py
 
 ## API endpoints
 
+Listed in the order to follow on the Swagger page during the demo.
+
 | Method | Path | Description |
 |---|---|---|
 | GET | `/` | Welcome message |
-| GET | `/health` | App health + group metadata |
+| GET | `/health` | Business problem and group id |
 | GET | `/dataset/summary` | Dataset shape and target counts |
 | POST | `/pipeline/preprocess` | Summary stats, missing values, imputation, dtypes, normalization |
-| POST | `/pipeline/eda` | Correlation, encoding, binning, feature importance, plots |
+| POST | `/pipeline/eda` | Correlation, encoding, binning, feature importance |
+| GET | `/figures` | EDA charts. Optional `name` renders one PNG |
 | POST | `/pipeline/run` | Full preprocess + EDA pipeline and report write |
 | GET | `/pipeline/report` | Latest saved pipeline report |
-| GET | `/figures` | Render all EDA figures. Optional `name` renders one PNG |
+| GET | `/prefect/details` | Four Prefect Cloud details via built-in APIs |
 | POST | `/predict` | Heart-disease prediction |
-| GET | `/prefect/details` | ≥4 Prefect Cloud details via built-in APIs |
 
 ### Example predict request
 

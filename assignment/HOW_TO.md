@@ -171,6 +171,18 @@ python -m pytest tests -q
 
 ## API reference
 
+The operations below, and the groups on http://127.0.0.1:8081/docs, follow the demo from top to bottom.
+
+| Demo step | Call |
+|---|---|
+| 1. Introduction | `GET /`, then `GET /health` |
+| 2. Data ingestion (1.2) | `GET /dataset/summary` |
+| 3. Preprocessing (1.3) | `POST /pipeline/preprocess` |
+| 4. Exploratory analysis (1.4) | `POST /pipeline/eda`, then `GET /figures` |
+| 5. Pipeline report | `POST /pipeline/run`, then `GET /pipeline/report` |
+| 6. Prefect Cloud details (1.5, 3.1, 3.2) | `GET /prefect/details` |
+| 7. Prediction | `POST /predict` |
+
 Base URL: `http://127.0.0.1:8081`
 
 Examples below use that host. In PowerShell, set it once:
@@ -207,9 +219,15 @@ Invoke-RestMethod "$base/"
 }
 ```
 
+
 ### GET `/health`
 
-App status and group metadata. No request body.
+Activity 1.1, business understanding. No request body.
+
+- Question: is heart disease present, given age, chest pain, blood pressure, cholesterol, and related fields?
+- Decision the scores support: who to look at more closely in a screening setting.
+- Label: target 1 means heart disease, target 0 means no heart disease.
+- Every prediction response sets `educational_use_only` to true.
 
 ```http
 GET /health HTTP/1.1
@@ -226,9 +244,10 @@ Invoke-RestMethod "$base/health"
 {
   "status": "ok",
   "group_id": "103",
-  "business_problem": "Predict presence of heart disease from clinical attributes to support early screening."
+  "business_problem": "Question: is heart disease present, given age, chest pain, blood pressure, cholesterol, and related fields? Decision the scores support: who to look at more closely in a screening setting. Label: target 1 means heart disease, target 0 means no heart disease. Every prediction response sets educational_use_only to true."
 }
 ```
+
 
 ### GET `/dataset/summary`
 
@@ -260,6 +279,7 @@ Invoke-RestMethod "$base/dataset/summary"
   }
 }
 ```
+
 
 ### POST `/pipeline/preprocess`
 
@@ -341,6 +361,7 @@ Invoke-RestMethod -Method Post "$base/pipeline/preprocess"
 }
 ```
 
+
 ### POST `/pipeline/eda`
 
 Correlation, one-hot encoding, age binning, feature importance, and the three plots. No request body.
@@ -405,71 +426,6 @@ Invoke-RestMethod -Method Post "$base/pipeline/eda"
 
 `ranked` lists all 13 features, highest importance first. `encoding.output_columns` lists the 25 one-hot names (`sex_0`, `sex_1`, `cp_0` … `thal_3`).
 
-### POST `/pipeline/run`
-
-Runs preprocessing and EDA, writes `outputs/reports/pipeline_report.json`, and returns a short summary. No request body.
-
-```http
-POST /pipeline/run HTTP/1.1
-Host: 127.0.0.1:8081
-```
-
-```powershell
-Invoke-RestMethod -Method Post "$base/pipeline/run"
-```
-
-`200 OK`
-
-```json
-{
-  "status": "completed",
-  "report_path": "<assignment>/outputs/reports/pipeline_report.json",
-  "started_at_utc": "2026-12-05T12:01:09.769864+00:00",
-  "finished_at_utc": "2026-12-05T12:01:10.689928+00:00",
-  "plots": {
-    "univariate": "<assignment>/outputs/figures/univariate_age_chol.png",
-    "bivariate": "<assignment>/outputs/figures/bivariate_age_thalach_target.png",
-    "correlation_heatmap": "<assignment>/outputs/figures/correlation_heatmap.png"
-  }
-}
-```
-
-### GET `/pipeline/report`
-
-Returns the last report written by `POST /pipeline/run` or `python scripts\run_pipeline_once.py`. No request body.
-
-```http
-GET /pipeline/report HTTP/1.1
-Host: 127.0.0.1:8081
-```
-
-```powershell
-Invoke-RestMethod "$base/pipeline/report"
-```
-
-`200 OK`. The body is `outputs/reports/pipeline_report.json`. Top-level fields:
-
-```json
-{
-  "business_problem": "Predict presence of heart disease (target=1) from clinical attributes to support early screening decisions.",
-  "dataset_source": "Public heart disease dataset (UCI Cleveland style CSV mirrored on GitHub)",
-  "dataset_path": "<assignment>/data/heart.csv",
-  "started_at_utc": "2026-12-05T14:47:07.699551+00:00",
-  "finished_at_utc": "2026-12-05T14:47:07.699551+00:00",
-  "preprocessing": {},
-  "eda": {}
-}
-```
-
-`preprocessing` matches `POST /pipeline/preprocess`. `eda` matches `POST /pipeline/eda`.
-
-`404 Not Found` when no report exists yet:
-
-```json
-{
-  "detail": "No pipeline report found. Run POST /pipeline/run first."
-}
-```
 
 ### GET `/figures`
 
@@ -517,60 +473,74 @@ Invoke-WebRequest "$base/figures?name=correlation_heatmap.png" -OutFile correlat
 { "detail": "Figure not generated yet. Run POST /pipeline/eda or /pipeline/run" }
 ```
 
-### POST `/predict`
 
-Heart-disease prediction from one patient record. `Content-Type: application/json`. Extra fields are rejected.
+### POST `/pipeline/run`
 
-Field limits: `age` 1–120, `sex` 0–1, `cp` 0–3, `trestbps` 50–250, `chol` 50–600, `fbs` 0–1, `restecg` 0–2, `thalach` 50–250, `exang` 0–1, `oldpeak` 0–10, `slope` 0–2, `ca` 0–4, `thal` 0–3.
+Runs preprocessing and EDA, writes `outputs/reports/pipeline_report.json`, and returns a short summary. No request body.
 
 ```http
-POST /predict HTTP/1.1
+POST /pipeline/run HTTP/1.1
 Host: 127.0.0.1:8081
-Content-Type: application/json
-
-{
-  "age": 63,
-  "sex": 1,
-  "cp": 3,
-  "trestbps": 145,
-  "chol": 233,
-  "fbs": 1,
-  "restecg": 0,
-  "thalach": 150,
-  "exang": 0,
-  "oldpeak": 2.3,
-  "slope": 0,
-  "ca": 0,
-  "thal": 1
-}
 ```
 
 ```powershell
-$body = @{
-  age = 63; sex = 1; cp = 3; trestbps = 145; chol = 233; fbs = 1
-  restecg = 0; thalach = 150; exang = 0; oldpeak = 2.3; slope = 0
-  ca = 0; thal = 1
-} | ConvertTo-Json
-Invoke-RestMethod -Method Post -Uri "$base/predict" -ContentType "application/json" -Body $body
+Invoke-RestMethod -Method Post "$base/pipeline/run"
 ```
 
 `200 OK`
 
 ```json
 {
-  "prediction": 1,
-  "label": "heart_disease",
-  "probabilities": {
-    "no_heart_disease": 0.1671,
-    "heart_disease": 0.8329
-  },
-  "educational_use_only": true
+  "status": "completed",
+  "report_path": "<assignment>/outputs/reports/pipeline_report.json",
+  "started_at_utc": "2026-12-05T12:01:09.769864+00:00",
+  "finished_at_utc": "2026-12-05T12:01:10.689928+00:00",
+  "plots": {
+    "univariate": "<assignment>/outputs/figures/univariate_age_chol.png",
+    "bivariate": "<assignment>/outputs/figures/bivariate_age_thalach_target.png",
+    "correlation_heatmap": "<assignment>/outputs/figures/correlation_heatmap.png"
+  }
 }
 ```
 
-`prediction` is `0` or `1`. `label` is `no_heart_disease` or `heart_disease`. This model is for the assignment only.
 
-`422 Unprocessable Entity` when a field is missing or outside its range (example: `"age": 0`). The body is a `detail` list naming the field.
+### GET `/pipeline/report`
+
+Returns the last report written by `POST /pipeline/run` or `python scripts\run_pipeline_once.py`. No request body.
+
+```http
+GET /pipeline/report HTTP/1.1
+Host: 127.0.0.1:8081
+```
+
+```powershell
+Invoke-RestMethod "$base/pipeline/report"
+```
+
+`200 OK`. The body is `outputs/reports/pipeline_report.json`. Top-level fields:
+
+```json
+{
+  "business_problem": "Question: is heart disease present, given age, chest pain, blood pressure, cholesterol, and related fields? Decision the scores support: who to look at more closely in a screening setting. Label: target 1 means heart disease, target 0 means no heart disease. Every prediction response sets educational_use_only to true.",
+  "dataset_source": "Public heart disease dataset (UCI Cleveland style CSV mirrored on GitHub)",
+  "dataset_path": "<assignment>/data/heart.csv",
+  "started_at_utc": "2026-12-05T14:47:07.699551+00:00",
+  "finished_at_utc": "2026-12-05T14:47:07.699551+00:00",
+  "preprocessing": {},
+  "eda": {}
+}
+```
+
+`preprocessing` matches `POST /pipeline/preprocess`. `eda` matches `POST /pipeline/eda`.
+
+`404 Not Found` when no report exists yet:
+
+```json
+{
+  "detail": "No pipeline report found. Run POST /pipeline/run first."
+}
+```
+
 
 ### GET `/prefect/details`
 
@@ -634,6 +604,63 @@ Each list in the live response contains up to 5 items. `recent_flow_run_count` i
   "detail": "Prefect Cloud unavailable: Set PREFECT_API_URL and PREFECT_API_KEY in assignment/.env (see .env.example). Or run: prefect cloud login"
 }
 ```
+
+
+### POST `/predict`
+
+Heart-disease prediction from one patient record. `Content-Type: application/json`. Extra fields are rejected.
+
+Field limits: `age` 1–120, `sex` 0–1, `cp` 0–3, `trestbps` 50–250, `chol` 50–600, `fbs` 0–1, `restecg` 0–2, `thalach` 50–250, `exang` 0–1, `oldpeak` 0–10, `slope` 0–2, `ca` 0–4, `thal` 0–3.
+
+```http
+POST /predict HTTP/1.1
+Host: 127.0.0.1:8081
+Content-Type: application/json
+
+{
+  "age": 63,
+  "sex": 1,
+  "cp": 3,
+  "trestbps": 145,
+  "chol": 233,
+  "fbs": 1,
+  "restecg": 0,
+  "thalach": 150,
+  "exang": 0,
+  "oldpeak": 2.3,
+  "slope": 0,
+  "ca": 0,
+  "thal": 1
+}
+```
+
+```powershell
+$body = @{
+  age = 63; sex = 1; cp = 3; trestbps = 145; chol = 233; fbs = 1
+  restecg = 0; thalach = 150; exang = 0; oldpeak = 2.3; slope = 0
+  ca = 0; thal = 1
+} | ConvertTo-Json
+Invoke-RestMethod -Method Post -Uri "$base/predict" -ContentType "application/json" -Body $body
+```
+
+`200 OK`
+
+```json
+{
+  "prediction": 1,
+  "label": "heart_disease",
+  "probabilities": {
+    "no_heart_disease": 0.1671,
+    "heart_disease": 0.8329
+  },
+  "educational_use_only": true
+}
+```
+
+`prediction` is `0` or `1`. `label` is `no_heart_disease` or `heart_disease`. This model is for the assignment only.
+
+`422 Unprocessable Entity` when a field is missing or outside its range (example: `"age": 0`). The body is a `detail` list naming the field.
+
 
 ### GET `/docs`, GET `/redoc`, GET `/openapi.json`
 

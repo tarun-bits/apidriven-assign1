@@ -13,7 +13,7 @@ if str(ROOT) not in sys.path:
 
 load_dotenv(ROOT / ".env")
 
-from src.config import DATA_FILE, REPORT_DIR
+from src.config import BUSINESS_PROBLEM, DATA_FILE, REPORT_DIR
 from src.data_ops import load_dataset, run_eda, run_preprocessing
 
 logging.basicConfig(level=logging.INFO)
@@ -53,10 +53,7 @@ def persist_report_task(preprocess: dict, eda: dict) -> str:
     logger = get_run_logger()
     REPORT_DIR.mkdir(parents=True, exist_ok=True)
     report = {
-        "business_problem": (
-            "Predict presence of heart disease (target=1) from clinical attributes "
-            "to support early screening decisions."
-        ),
+        "business_problem": BUSINESS_PROBLEM,
         "dataset_source": "Public heart disease dataset (UCI Cleveland style CSV mirrored on GitHub)",
         "dataset_path": str(DATA_FILE),
         "started_at_utc": datetime.now(timezone.utc).isoformat(),
