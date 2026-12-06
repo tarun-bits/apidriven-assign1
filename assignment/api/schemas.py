@@ -28,5 +28,4 @@ class PredictResponse(BaseModel):
 class HealthResponse(BaseModel):
     status: str
     group_id: str
-    roll_number: str
     business_problem: str

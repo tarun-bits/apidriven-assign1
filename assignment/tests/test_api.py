@@ -26,7 +26,7 @@ def test_health():
     body = response.json()
     assert body["status"] == "ok"
     assert body["group_id"] == "103"
-    assert body["roll_number"] == "2025aa05171"
+    assert "roll_number" not in body
 
 
 def test_dataset_summary():
@@ -100,6 +100,39 @@ def test_predict_invalid_age():
     }
     response = client.post("/predict", json=payload)
     assert response.status_code == 422
+
+
+def test_figures_default_renders_all():
+    from PIL import Image
+    import io
+
+    response = client.get("/figures")
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("image/png")
+    assert response.content.startswith(b"\x89PNG")
+    combined = Image.open(io.BytesIO(response.content))
+    heights = []
+    for name in (
+        "univariate_age_chol.png",
+        "bivariate_age_thalach_target.png",
+        "correlation_heatmap.png",
+    ):
+        single = client.get("/figures", params={"name": name})
+        heights.append(Image.open(io.BytesIO(single.content)).height)
+    assert combined.height > sum(heights)
+
+
+def test_figures_optional_name_renders_png():
+    response = client.get("/figures", params={"name": "correlation_heatmap.png"})
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("image/png")
+    assert response.content.startswith(b"\x89PNG")
+
+
+def test_figures_unknown_name():
+    response = client.get("/figures", params={"name": "missing.png"})
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Figure not found"
 
 
 def test_openapi_and_docs():

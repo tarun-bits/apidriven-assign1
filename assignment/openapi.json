@@ -151,30 +151,42 @@
         }
       }
     },
-    "/figures/{name}": {
+    "/figures": {
       "get": {
         "tags": [
           "Pipeline"
         ],
-        "summary": "Get Figure",
-        "operationId": "get_figure_figures__name__get",
+        "summary": "Get Figures",
+        "operationId": "get_figures_figures_get",
         "parameters": [
           {
             "name": "name",
-            "in": "path",
-            "required": true,
+            "in": "query",
+            "required": false,
             "schema": {
-              "type": "string",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional figure file name. Omit to render every figure in one PNG.",
               "title": "Name"
-            }
+            },
+            "description": "Optional figure file name. Omit to render every figure in one PNG."
           }
         ],
         "responses": {
           "200": {
-            "description": "Successful Response",
+            "description": "PNG of every figure, or one figure when name is set.",
             "content": {
-              "application/json": {
-                "schema": {}
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
               }
             }
           },
@@ -277,10 +289,6 @@
             "type": "string",
             "title": "Group Id"
           },
-          "roll_number": {
-            "type": "string",
-            "title": "Roll Number"
-          },
           "business_problem": {
             "type": "string",
             "title": "Business Problem"
@@ -290,7 +298,6 @@
         "required": [
           "status",
           "group_id",
-          "roll_number",
           "business_problem"
         ],
         "title": "HealthResponse"

@@ -128,7 +128,15 @@ This ingests `data/heart.csv`, preprocesses it, runs EDA, and writes:
 python -m api.main
 ```
 
-Leave that window open. Then open:
+Leave that window open. From another terminal in `assignment`, stop it with:
+
+```powershell
+python scripts\shutdown_api.py
+```
+
+That finds the process listening on port 8081 and stops it. If the API is already stopped, the script says so and exits.
+
+Then open:
 
 | URL | What you get |
 |---|---|
@@ -218,7 +226,6 @@ Invoke-RestMethod "$base/health"
 {
   "status": "ok",
   "group_id": "103",
-  "roll_number": "2025aa05171",
   "business_problem": "Predict presence of heart disease from clinical attributes to support early screening."
 }
 ```
@@ -464,28 +471,39 @@ Invoke-RestMethod "$base/pipeline/report"
 }
 ```
 
-### GET `/figures/{name}`
+### GET `/figures`
 
-Returns one generated PNG (`Content-Type: image/png`). No request body.
+Renders the generated EDA figures as a PNG, including in the Swagger UI at `/docs`. No request body. `name` is an optional query parameter. Omit it to get one PNG with every figure and its title stacked. Set `name` to get that one figure.
 
-Allowed names:
-
-| Name | URL |
+| Name | Title |
 |---|---|
-| `univariate_age_chol.png` | http://127.0.0.1:8081/figures/univariate_age_chol.png |
-| `bivariate_age_thalach_target.png` | http://127.0.0.1:8081/figures/bivariate_age_thalach_target.png |
-| `correlation_heatmap.png` | http://127.0.0.1:8081/figures/correlation_heatmap.png |
+| `univariate_age_chol.png` | Univariate: Age distribution and cholesterol boxplot |
+| `bivariate_age_thalach_target.png` | Bivariate: Age vs Max Heart Rate by Target |
+| `correlation_heatmap.png` | Correlation heatmap (numeric + target) |
+
+All figures (`Content-Type: image/png`). Open this URL, or execute it from http://127.0.0.1:8081/docs :
+
+http://127.0.0.1:8081/figures
 
 ```http
-GET /figures/univariate_age_chol.png HTTP/1.1
+GET /figures HTTP/1.1
+Host: 127.0.0.1:8081
+```
+
+One figure (`Content-Type: image/png`):
+
+http://127.0.0.1:8081/figures?name=correlation_heatmap.png
+
+```http
+GET /figures?name=correlation_heatmap.png HTTP/1.1
 Host: 127.0.0.1:8081
 ```
 
 ```powershell
-Invoke-WebRequest "$base/figures/univariate_age_chol.png" -OutFile univariate_age_chol.png
+Invoke-WebRequest "$base/figures?name=correlation_heatmap.png" -OutFile correlation_heatmap.png
 ```
 
-`200 OK` with the PNG bytes.
+`200 OK` with PNG bytes in both cases. Swagger renders that image inline.
 
 `404 Not Found` for an unknown name:
 
@@ -493,7 +511,7 @@ Invoke-WebRequest "$base/figures/univariate_age_chol.png" -OutFile univariate_ag
 { "detail": "Figure not found" }
 ```
 
-`404 Not Found` for an allowed name that has not been generated yet:
+`404 Not Found` when a figure has not been generated yet:
 
 ```json
 { "detail": "Figure not generated yet. Run POST /pipeline/eda or /pipeline/run" }

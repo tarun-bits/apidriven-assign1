@@ -158,6 +158,12 @@ The API listens on port **8081** (`API_HOST` / `API_PORT` in `src/config.py`).
 python -m api.main
 ```
 
+Stop it from another terminal:
+
+```powershell
+python scripts\shutdown_api.py
+```
+
 Open:
 
 | URL | Purpose |
@@ -184,7 +190,7 @@ python scripts\export_openapi.py
 | POST | `/pipeline/eda` | Correlation, encoding, binning, feature importance, plots |
 | POST | `/pipeline/run` | Full preprocess + EDA pipeline and report write |
 | GET | `/pipeline/report` | Latest saved pipeline report |
-| GET | `/figures/{name}` | Fetch generated plot PNG |
+| GET | `/figures` | Render all EDA figures. Optional `name` renders one PNG |
 | POST | `/predict` | Heart-disease prediction |
 | GET | `/prefect/details` | ≥4 Prefect Cloud details via built-in APIs |
 
